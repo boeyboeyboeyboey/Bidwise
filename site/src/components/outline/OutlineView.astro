@@ -5,8 +5,8 @@ import { titleName } from '../../lib/data/format';
 import OutlineDoc from './OutlineDoc.astro';
 import { sameOutline } from './outlineText';
 
-interface Props { outline: OutlineFile; code: string }
-const { outline, code } = Astro.props;
+interface Props { outline: OutlineFile; code: string; exams: Record<string, string> }
+const { outline, code, exams } = Astro.props;
 const { sections, docs } = outline;
 const first = Math.max(0, sections.findIndex((s) => s.sha));
 const shas = [...new Set(sections.map((s) => s.sha).filter((s): s is string => !!s))];
@@ -43,6 +43,7 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
           <span class="sn">{s.section}</span>
           {people.length > 0 && <span class="by"> · {people.map((p, k) => <>{k > 0 && ', '}<a href={p.href}>{p.display}</a></>)}</span>}
         </h2>
+        {exams[s.section] && <p class="exam">Exam {exams[s.section]}</p>}
         {same.length > 0 && <p class="same">Same outline as {same.join(', ')}</p>}
         {!s.sha && <p class="none">No outline found for this section.</p>}
       </div>
@@ -56,7 +57,6 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
   (function () {
     var root = document.querySelector('[data-outline]');
     if (!root) return;
-    root.setAttribute('data-js', '');
     // Section switch.
     var ctl = root.querySelector('[data-switch]');
     var secs = root.querySelectorAll('.sec');
@@ -88,24 +88,37 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
         if (want) btns.forEach(function (b, i) { if (b.getAttribute('data-sec').toLowerCase() === want) show(i, false); });
       } catch (e) {}
     }
-    // In-page PDF viewer (wide screens only; the button is hidden by CSS below 768px).
-    docs.forEach(function (d) {
-      var t = d.querySelector('[data-toggle]');
-      var frame = d.querySelector('.frame');
-      t.addEventListener('click', function () {
-        var open = frame.hidden;
-        if (open && !frame.firstChild) {
-          var f = document.createElement('iframe');
-          f.title = 'Course outline PDF';
-          f.src = frame.getAttribute('data-src');
-          frame.appendChild(f);
-        }
-        frame.hidden = !open;
-        t.setAttribute('aria-expanded', open ? 'true' : 'false');
-        t.textContent = open ? 'Hide outline' : 'View outline';
-      });
-    });
   })();
+</script>
+<script>
+  // In-page PDF viewer (wide screens only; the button is hidden by CSS below 768px).
+  const root = document.querySelector('[data-outline]');
+  root?.querySelectorAll<HTMLElement>('.doc').forEach((d) => {
+    const toggle = d.querySelector<HTMLButtonElement>('[data-toggle]')!;
+    const frame = d.querySelector<HTMLElement>('.frame')!;
+    const src = frame.dataset.src!;
+    let opened = false;
+    toggle.addEventListener('click', async () => {
+      const open = frame.hidden;
+      frame.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Hide outline' : 'View outline';
+      if (!open || opened) return;
+      opened = true;
+      try {
+        const { openPdf } = await import('./pdfViewer');
+        await openPdf(frame, src);
+      } catch {
+        // pdf.js could not start: use the browser's own PDF viewer.
+        frame.querySelector<HTMLElement>('.zoom')!.hidden = true;
+        const f = document.createElement('iframe');
+        f.title = 'Course outline PDF';
+        f.src = src;
+        frame.querySelector('.view')!.replaceChildren(f);
+      }
+    });
+  });
+  root?.setAttribute('data-js', '');
 </script>
 
 <style>
@@ -127,6 +140,7 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
   .by a { color: var(--accent); text-decoration: none; }
   .by a:hover { text-decoration: underline; }
   p { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+  .exam { color: var(--text); }
   .sec { margin-bottom: var(--s4); }
   @media (min-width: 768px) {
     .pick { display: none; }

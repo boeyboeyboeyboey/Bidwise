@@ -58,7 +58,7 @@ const splitNote = sibling
   <header>
     <h1>{shownCode}</h1>
     <p>{course.title}</p>
-    {outlineHref && <a class="outlink" href={outlineHref}>Course outlines ›</a>}
+    {outlineHref && <a class="btn outlink" href={outlineHref}>Course outlines</a>}
     {splitNote && <p class="split">{splitNote.lead}<a href={`/course/${splitNote.to}/`}>{splitNote.link}</a>{splitNote.mid}</p>}
   </header>
   {reqRows.length > 0 && <Requisites client:idle rows={reqRows} note={reqNote} />}
@@ -81,6 +81,6 @@ const splitNote = sibling
   p { margin: 0; color: var(--muted); font-size: 17px; }
   .split { flex-basis: 100%; margin-top: var(--s1); font-size: 15px; }
   .split a { color: var(--accent); }
-  .outlink { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; font-size: 15px; font-weight: 600; color: var(--accent); text-decoration: none; }
-  .outlink:hover { text-decoration: underline; }
+  .outlink { margin-left: var(--s2); border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 480px) { .outlink { margin: var(--s2) 0 0; } }
 </style>

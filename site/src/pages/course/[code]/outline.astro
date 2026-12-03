@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import OutlineView from '../../../components/outline/OutlineView.astro';
 import { outlinesDiffer } from '../../../components/outline/outlineText';
 import { bossCodeOf, codeLabel, codeSlug } from '../../../lib/data';
+import { formatExam } from '../../../lib/format/exam';
 import { getCourse } from '../../../lib/data/server';
 import { getOutline, outlineCodes } from '../../../lib/data/outlines';
 
@@ -14,6 +15,8 @@ const course = getCourse(Astro.params.code!)!;
 const outline = getOutline(course.code)!;
 // Pages show the BOSS code; a split course (COR-STAT1202-X) is told apart by its title.
 const shownCode = bossCodeOf(course.code, course.bossCode);
+// BOSS exam dates by section (empty when none is listed).
+const exams = Object.fromEntries(course.sectionsNow.map((s) => [s.section, formatExam(s.exam)]));
 const differ = outlinesDiffer(outline.sections);
 const description = `Course outlines for each section of ${shownCode} ${course.title} at SMU, with the grading breakdown and exam details where available.`;
 ---
@@ -24,7 +27,7 @@ const description = `Course outlines for each section of ${shownCode} ${course.t
     <p>{course.title}</p>
     <p class="term">{outline.term}{differ ? '. Outlines differ by section.' : ''}</p>
   </header>
-  <OutlineView outline={outline} code={codeSlug(course.code, course.bossCode)} />
+  <OutlineView outline={outline} exams={exams} code={codeSlug(course.code, course.bossCode)} />
 </Base>
 
 <style>

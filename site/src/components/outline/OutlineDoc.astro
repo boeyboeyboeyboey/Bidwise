@@ -13,7 +13,17 @@ const { sha, doc, code, firstSection, hidden } = Astro.props;
     <button type="button" class="btn btn-primary view-toggle" aria-expanded="false" data-toggle>View outline</button>
     <a class="btn" href={doc.pdf} download={pdfName(code, firstSection)}>Download PDF</a>
   </div>
-  <div class="frame" data-src={doc.pdf} hidden></div>
+  <div class="frame" data-src={doc.pdf} hidden>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="btn btn-icon" data-zoom="out" aria-label="Zoom out">−</button>
+      <span class="level" data-level aria-live="polite"></span>
+      <button type="button" class="btn btn-icon" data-zoom="in" aria-label="Zoom in">+</button>
+      <button type="button" class="btn" data-zoom="fit">Fit width</button>
+    </div>
+    <div class="view">
+      <div class="scroll" tabindex="0" role="region" aria-label="Course outline PDF"><div class="pdfViewer"></div></div>
+    </div>
+  </div>
   {doc.summary && <OutlineSummary summary={doc.summary} />}
   {doc.summary && <p class="note">Summaries are read from the SMU course outline by software and can be wrong. Check the outline before relying on them.</p>}
 </div>
@@ -32,6 +42,14 @@ const { sha, doc, code, firstSection, hidden } = Astro.props;
   }
   .frame { margin-top: var(--s4); }
   .frame[hidden] { display: none; }
-  .frame :global(iframe) { display: block; width: 100%; height: min(85vh, 1000px); min-height: 520px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); }
+  .zoom { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+  .zoom[hidden] { display: none; }
+  .level { min-width: 48px; text-align: center; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  /* pdf.js needs an absolutely positioned scroll box. */
+  .view { position: relative; height: min(85vh, 1000px); min-height: 520px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--rule); overflow: hidden; }
+  .scroll { position: absolute; inset: 0; overflow: auto; }
+  .scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .scroll :global(.page) { margin: var(--s3) auto; }
+  .view :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
   .note { margin-top: var(--s5); color: var(--muted); font-size: var(--fs-xs); }
 </style>

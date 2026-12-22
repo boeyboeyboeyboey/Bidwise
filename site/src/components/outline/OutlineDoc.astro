@@ -8,19 +8,19 @@ const { sha, doc, code, firstSection, hidden } = Astro.props;
 ---
 <div class="doc" data-doc={sha} hidden={hidden}>
   {!doc.summary && <p class="nosum">No summary yet. The outline itself:</p>}
-  <div class="actions">
-    <a class="btn btn-primary view-link" href={doc.pdf} target="_blank" rel="noopener">View outline<span class="sr-only"> (opens in a new tab)</span></a>
-    <button type="button" class="btn btn-primary view-toggle" aria-expanded="false" data-toggle>View outline</button>
-    <a class="btn" href={doc.pdf} download={pdfName(code, firstSection)}>Download PDF</a>
-  </div>
-  <div class="frame" data-src={doc.pdf} hidden>
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button type="button" class="btn btn-icon" data-zoom="out" aria-label="Zoom out">−</button>
-      <span class="level" data-level aria-live="polite"></span>
-      <button type="button" class="btn btn-icon" data-zoom="in" aria-label="Zoom in">+</button>
-      <button type="button" class="btn" data-zoom="fit">Fit width</button>
+  <a class="btn btn-primary view-link" href={doc.pdf} target="_blank" rel="noopener">View outline<span class="sr-only"> (opens in a new tab)</span></a>
+  <div class="frame" data-src={doc.pdf}>
+    <div class="bar-top">
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" class="btn btn-icon" data-zoom="out" aria-label="Zoom out" disabled>−</button>
+        <span class="level" data-level aria-live="polite"></span>
+        <button type="button" class="btn btn-icon" data-zoom="in" aria-label="Zoom in" disabled>+</button>
+        <button type="button" class="btn fit" data-zoom="fit" disabled>Fit width</button>
+      </div>
+      <a class="btn dl" href={doc.pdf} download={pdfName(code, firstSection)}>Download PDF</a>
     </div>
     <div class="view">
+      <p class="wait" data-wait>Loading outline…</p>
       <div class="scroll" tabindex="0" role="region" aria-label="Course outline PDF"><div class="pdfViewer"></div></div>
     </div>
   </div>
@@ -32,24 +32,30 @@ const { sha, doc, code, firstSection, hidden } = Astro.props;
   .doc[hidden] { display: none; }
   p { margin: 0; }
   .nosum { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--s2); }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .view-toggle { display: none; }
-  /* The in-page viewer needs the script and a screen wide enough; otherwise the PDF opens in a new tab. */
-  :global([data-js]) .view-toggle { display: none; }
-  @media (min-width: 768px) {
-    :global([data-js]) .view-toggle { display: inline-flex; }
-    :global([data-js]) .view-link { display: none; }
-  }
-  .frame { margin-top: var(--s4); }
-  .frame[hidden] { display: none; }
-  .zoom { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+  /* The PDF is always open in the page. Without the script it can't be drawn, so a link opens it in a new tab. */
+  .frame { display: none; }
+  :global([data-js]) .frame { display: block; }
+  :global([data-js]) .view-link { display: none; }
+  .bar-top { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+  .dl { margin-left: auto; min-height: 44px; white-space: nowrap; }
+  .zoom { display: flex; align-items: center; gap: var(--s2); }
   .zoom[hidden] { display: none; }
   .level { min-width: 48px; text-align: center; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   /* pdf.js needs an absolutely positioned scroll box. */
-  .view { position: relative; height: min(85vh, 1000px); min-height: 520px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--rule); overflow: hidden; }
+  .view { position: relative; height: min(85vh, 1000px); min-height: min(520px, 90vh); border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--rule); overflow: hidden; }
+  .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: var(--fs-sm); }
   .scroll { position: absolute; inset: 0; overflow: auto; }
   .scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .scroll :global(.page) { margin: var(--s3) auto; }
   .view :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
   .note { margin-top: var(--s5); color: var(--muted); font-size: var(--fs-xs); }
+  /* Phones: shorter, so there is page left to scroll by; it starts at fit width, so that button is dropped. */
+  @media (max-width: 640px) {
+    .view { height: 65vh; min-height: min(380px, 90vh); }
+    .fit { display: none; }
+  }
+  @media (max-width: 360px) {
+    .zoom { gap: var(--s1); }
+    .level { min-width: 40px; }
+  }
 </style>

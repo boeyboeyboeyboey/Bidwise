@@ -57,6 +57,11 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
   (function () {
     var root = document.querySelector('[data-outline]');
     if (!root) return;
+    root.setAttribute('data-js', '');
+    // If the viewer's own script can't load, go back to the plain link.
+    window.addEventListener('error', function (e) {
+      if (e.target && e.target.tagName === 'SCRIPT' && e.target.src.indexOf('OutlineView') > -1) root.removeAttribute('data-js');
+    }, true);
     // Section switch.
     var ctl = root.querySelector('[data-switch]');
     var secs = root.querySelectorAll('.sec');
@@ -91,34 +96,34 @@ const optionText = (i: number) => [sections[i].section, showWho ? titleName(sect
   })();
 </script>
 <script>
-  // In-page PDF viewer (wide screens only; the button is hidden by CSS below 768px).
+  // In-page PDF viewer: opens the shown section's outline, and another section's the first time it is picked.
   const root = document.querySelector('[data-outline]');
-  root?.querySelectorAll<HTMLElement>('.doc').forEach((d) => {
-    const toggle = d.querySelector<HTMLButtonElement>('[data-toggle]')!;
+  const docs = root ? [...root.querySelectorAll<HTMLElement>('.doc')] : [];
+  const opened = new Set<HTMLElement>();
+  async function open(d: HTMLElement) {
     const frame = d.querySelector<HTMLElement>('.frame')!;
     const src = frame.dataset.src!;
-    let opened = false;
-    toggle.addEventListener('click', async () => {
-      const open = frame.hidden;
-      frame.hidden = !open;
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? 'Hide outline' : 'View outline';
-      if (!open || opened) return;
-      opened = true;
-      try {
-        const { openPdf } = await import('./pdfViewer');
-        await openPdf(frame, src);
-      } catch {
-        // pdf.js could not start: use the browser's own PDF viewer.
-        frame.querySelector<HTMLElement>('.zoom')!.hidden = true;
-        const f = document.createElement('iframe');
-        f.title = 'Course outline PDF';
-        f.src = src;
-        frame.querySelector('.view')!.replaceChildren(f);
-      }
-    });
-  });
-  root?.setAttribute('data-js', '');
+    try {
+      const { openPdf } = await import('./pdfViewer');
+      await openPdf(frame, src);
+    } catch {
+      // pdf.js could not start: use the browser's own PDF viewer.
+      frame.querySelector<HTMLElement>('.zoom')!.hidden = true;
+      const f = document.createElement('iframe');
+      f.title = 'Course outline PDF';
+      f.src = src;
+      frame.querySelector('.view')!.replaceChildren(f);
+    }
+  }
+  function openShown() {
+    for (const d of docs) {
+      if (d.hidden || opened.has(d)) continue;
+      opened.add(d);
+      open(d);
+    }
+  }
+  openShown();
+  for (const d of docs) new MutationObserver(openShown).observe(d, { attributes: true, attributeFilter: ['hidden'] });
 </script>
 
 <style>

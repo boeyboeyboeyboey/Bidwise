@@ -11,7 +11,8 @@ import { buildRowSeed } from '../../components/course/rowSeed';
 import { DEFAULT_STYLE } from '../../lib/sim/presets';
 import { readRequisites } from '../../lib/requisites/server';
 import { buildRows, catalogueNote } from '../../lib/requisites/render';
-import { hasOutline } from '../../lib/data/outlines';
+import { getOutline } from '../../lib/data/outlines';
+import { outlineContents } from '../../components/outline/outlineText';
 import { courseDataset, courseDescription, courseFacts } from '../../lib/courseFacts';
 import CourseTags from '../../components/course/CourseTags.astro';
 import { readTags } from '../../lib/gradreq/server';
@@ -42,7 +43,7 @@ const reqRows = reqData
   : [];
 const reqNote = reqData && reqRows.length ? catalogueNote(reqEntry, reqData.asOf) : [];
 // A course split into two site pages (Rosie Ching's SMU-X statistics sections) says how the two relate.
-const outlineHref = hasOutline(course.code) ? `/course/${course.code}/outline/` : null;
+const outline = getOutline(course.code);
 // Catalogue tags (build-time, empty when tags.json is absent) that carry this page's code.
 const ALL_TAGS = readTags();
 const courseTags = ALL_TAGS.filter((t) => t.codes.includes(course.code));
@@ -58,7 +59,13 @@ const splitNote = sibling
   <header>
     <h1>{shownCode}</h1>
     <p>{course.title}</p>
-    {outlineHref && <a class="btn outlink" href={outlineHref}>Course outlines</a>}
+    {outline && (
+      <a class="btn outlink" href={`/course/${course.code}/outline/`}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12.5h7M9 16.5h7" /></svg>
+        <span class="ot">See course outline<small>{outlineContents(outline)}</small></span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+    )}
     {splitNote && <p class="split">{splitNote.lead}<a href={`/course/${splitNote.to}/`}>{splitNote.link}</a>{splitNote.mid}</p>}
   </header>
   {reqRows.length > 0 && <Requisites client:idle rows={reqRows} note={reqNote} />}
@@ -76,11 +83,18 @@ const splitNote = sibling
 </Base>
 
 <style>
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); padding-bottom: var(--s3); }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); padding-bottom: var(--s3); }
   h1 { font-size: 30px; font-weight: 600; }
   p { margin: 0; color: var(--muted); font-size: 17px; }
-  .split { flex-basis: 100%; margin-top: var(--s1); font-size: 15px; }
+  .split { flex-basis: 100%; font-size: 15px; }
   .split a { color: var(--accent); }
-  .outlink { margin-left: var(--s2); border-color: var(--accent); color: var(--accent); }
-  @media (max-width: 480px) { .outlink { margin: var(--s2) 0 0; } }
+  /* Tinted, not filled: "Add to plan" stays the one filled button on the page. */
+  .outlink { align-self: center; gap: var(--s3); margin: var(--s1) 0; padding: var(--s2) var(--s4); background: var(--accent-soft); border-color: var(--accent); color: var(--accent); text-align: left; }
+  .outlink:hover { background: var(--surface); }
+  .outlink svg { flex: none; }
+  .ot { display: grid; line-height: 1.35; }
+  .ot small { font-size: var(--fs-xs); font-weight: 400; color: var(--text); }
+  .go { font-size: var(--fs-md); }
+  @media (min-width: 481px) { h1 + p { margin-right: var(--s2); } }
+  @media (max-width: 480px) { .outlink { width: 100%; margin: var(--s1) 0 0; justify-content: flex-start; } .go { margin-left: auto; } }
 </style>

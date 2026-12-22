@@ -46,8 +46,6 @@ export function getOutline(code: string): OutlineFile | null {
   return out;
 }
 
-export const hasOutline = (code: string): boolean => existsSync(join(DIR, `${code}.json`)) && getOutline(code) !== null;
-
 /** Site codes of the courses that have an outline page. */
 export function outlineCodes(): string[] {
   if (!existsSync(DIR)) return [];

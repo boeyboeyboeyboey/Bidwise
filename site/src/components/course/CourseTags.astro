@@ -22,54 +22,57 @@ const foldable = groups.filter((g) => g.kind === 'area' || g.kind === 'track');
 const foldCount = foldable.reduce((n, g) => n + g.items.length, 0);
 const fold = foldCount > 2;
 const shown = groups.filter((g) => !fold || !foldable.includes(g)).flatMap((g) => g.items);
+const tagHref = (t: Tag) => `/explore/?tag=${encodeURIComponent(t.id)}`;
+/** "Counts toward" already says what the tag is, so SMU's "Grad Req - " prefix is dropped in this row. */
+const shortName = (t: Tag) => (t.kind === 'gradreq' ? t.name.replace(/^Grad Req\s*-\s*/, '') : t.name);
 ---
 {groups.length > 0 && (
   <section class="counts" aria-labelledby="counts-heading">
     <h2 id="counts-heading">Counts toward</h2>
     <div class="line">
-      {shown.length > 0 && (
-        <ul class="tags">
-          {shown.map((t) => <li><a href={`/explore/?tag=${encodeURIComponent(t.id)}`}>{t.name}</a></li>)}
-        </ul>
-      )}
-      {fold && (
+      {shown.length > 0 && <ul class="shown" role="list">{shown.map((t) => <li><a class="tag" href={tagHref(t)}>{shortName(t)}</a></li>)}</ul>}
+      {fold ? (
         <details class="more">
-          <summary>{`${foldCount} ${shown.length > 0 ? 'more tags' : 'tags'}`}</summary>
+          <summary>{`${foldCount} ${shown.length > 0 ? 'more' : 'areas'}`}</summary>
           {foldable.map((g) => (
             <div class="group">
               <h3>{g.label}</h3>
-              <ul class="tags">
-                {g.items.map((t) => <li><a href={`/explore/?tag=${encodeURIComponent(t.id)}`}>{t.name}</a></li>)}
-              </ul>
+              <ul>{g.items.map((t) => <li><a class="tag" href={tagHref(t)}>{t.name}</a></li>)}</ul>
             </div>
           ))}
+          <p class="note">From SMU's course catalogue. Check your own degree's rules in <a href="/plan-b/">Plan B</a>.</p>
         </details>
+      ) : (
+        <span class="note">Check your degree in <a href="/plan-b/">Plan B</a></span>
       )}
     </div>
-    <p class="note">From SMU's course catalogue. Check your own degree's rules in <a href="/plan-b/">Plan B</a>.</p>
   </section>
 )}
 
 <style>
-  /* Same label column as the requisites above (Requisites.svelte). */
+  /* Same label column and text size as the requisites above (Requisites.svelte). */
   .counts { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: var(--s3); align-items: baseline; padding-bottom: var(--s4); }
   h2 { margin: 0; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); white-space: nowrap; }
-  h3 { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); margin: var(--s2) 0 var(--s1); }
-  .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); }
-  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .tags a {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s3);
-    border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface);
-    font-size: var(--fs-sm); color: var(--accent); text-decoration: none; overflow-wrap: anywhere;
-  }
-  .tags a:hover { background: var(--accent-soft); }
+  h3 { margin: var(--s2) 0 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+  .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); font-size: 14.5px; line-height: 22px; }
+  .tag { display: inline-block; padding: 3px 0; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+  .tag:hover { text-decoration: underline; }
   .more[open] { flex-basis: 100%; }
-  .more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; cursor: pointer; font-size: 15px; }
-  .more summary:hover { text-decoration: underline; }
-  .note { grid-column: 2; margin: var(--s1) 0 0; font-size: var(--fs-xs); line-height: 20px; color: var(--muted); }
+  summary { position: relative; display: inline-flex; align-items: center; gap: var(--s1); padding: 3px 0; list-style: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+  /* 44px tap target, extended down into the section's bottom padding only: a tag link can sit right above. */
+  summary::before { content: ''; position: absolute; inset: 0 0 -16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; width: 6px; height: 6px; margin: -3px 2px 0 var(--s1); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .more[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+  summary:hover { text-decoration: underline; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .shown { display: contents; }
+  .group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 var(--s4); }
+  .note { margin: 0; font-size: var(--fs-xs); line-height: 20px; color: var(--muted); }
+  .more .note { margin-top: var(--s2); }
   .note a { color: var(--accent); }
   @media (max-width: 480px) {
-    .counts { grid-template-columns: minmax(0, 1fr); row-gap: var(--s1); }
-    .note { grid-column: 1; }
+    .counts { grid-template-columns: minmax(0, 1fr); }
+    .group .tag { padding: 7px 0; }
   }
 </style>

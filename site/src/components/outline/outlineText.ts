@@ -1,5 +1,5 @@
 // Plain-text helpers for the course outline page. Pure and client-safe, so they stay out of the markup.
-import type { OutlineFinal, OutlineGrade, OutlineMidterm, OutlineSection } from '../../lib/data/outlines';
+import type { OutlineFile, OutlineFinal, OutlineGrade, OutlineMidterm, OutlineSection, OutlineSummary } from '../../lib/data/outlines';
 
 /** Natural order for section codes: G2 before G10. */
 export const compareSections = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
@@ -53,6 +53,24 @@ export function finalLine(f: OutlineFinal): string {
 export function midtermLine(m: OutlineMidterm | null): string | null {
   if (!m || !m.exists) return null;
   return [weekText(m.week_label), m.weight_pct !== null ? pct(m.weight_pct) : ''].filter(Boolean).join(' · ') || 'Yes';
+}
+
+/** True when the outline says anything about exams, including that there is no final. */
+export function hasExamInfo(s: Pick<OutlineSummary, 'final_exam' | 'midterm'>): boolean {
+  const f = s.final_exam;
+  return !!(f && (f.exists !== null || f.weight_pct !== null || f.take_home === true)) || midtermLine(s.midterm) !== null;
+}
+
+/** What a course's outline page holds, for the button that opens it: "Grading, exams, weekly topics, PDF". Names only what at least one section's outline has. */
+export function outlineContents(o: Pick<OutlineFile, 'docs' | 'sections'>): string {
+  const shown = o.sections.flatMap((s) => (s.sha && o.docs[s.sha]?.summary) || []);
+  const parts = [
+    shown.some((s) => s.grading.length > 0) ? 'grading' : '',
+    shown.some(hasExamInfo) ? 'exams' : '',
+    shown.some((s) => s.weekly.some((w) => w.topics.length > 0)) ? 'weekly topics' : '',
+    'PDF',
+  ].filter(Boolean).join(', ');
+  return parts[0].toUpperCase() + parts.slice(1);
 }
 
 /** Recess and reading weeks are shown muted. */

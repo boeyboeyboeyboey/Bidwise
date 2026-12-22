@@ -1,6 +1,6 @@
 ---
 import type { OutlineSummary } from '../../lib/data/outlines';
-import { finalLine, gradingTotal, hasGroupInfo, isBreak, midtermLine, pct, weekText } from './outlineText';
+import { finalLine, gradingTotal, hasExamInfo, hasGroupInfo, isBreak, midtermLine, pct, weekText } from './outlineText';
 
 interface Props { summary: OutlineSummary }
 const { summary: s } = Astro.props;
@@ -8,7 +8,7 @@ const total = gradingTotal(s.grading);
 const showType = hasGroupInfo(s.grading);
 const fin = s.final_exam;
 const mid = midtermLine(s.midterm);
-const hasExams = !!(fin && (fin.exists !== null || fin.weight_pct !== null || fin.take_home === true)) || mid !== null;
+const hasExams = hasExamInfo(s);
 const weekly = s.weekly.filter((w) => w.topics.length > 0 || w.week_label);
 ---
 <div class="cols">

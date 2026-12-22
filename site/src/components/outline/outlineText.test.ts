@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareSections, finalLine, gradingTotal, midtermLine, outlinesDiffer, pct, sameOutline, weekText } from './outlineText';
+import { compareSections, finalLine, gradingTotal, midtermLine, outlineContents, outlinesDiffer, pct, sameOutline, weekText } from './outlineText';
+import type { OutlineSummary } from '../../lib/data/outlines';
 
 describe('outlineText', () => {
   it('sorts section codes naturally', () => {
@@ -13,6 +14,22 @@ describe('outlineText', () => {
     expect(outlinesDiffer(s)).toBe(true);
     expect(outlinesDiffer(s.slice(0, 2))).toBe(false);
     expect(outlinesDiffer([{ sha: 'a' }, { sha: null }])).toBe(false);
+  });
+  it('names only what the outlines hold, over all sections', () => {
+    const none: OutlineSummary = { grading: [], weights_note: false, final_exam: null, midterm: null, weekly: [], extra_credit: null, textbooks: [] };
+    const graded = { ...none, grading: [{ component: 'Project', weight_pct: 40, group: null }] };
+    const noFinal = { ...none, final_exam: { exists: false, weight_pct: null, duration: null, book: null, cheat_sheet: null, calculator: null, online: null, take_home: null } };
+    const topics = { ...none, weekly: [{ week_label: '1', kind: 'teaching', topics: ['Supply'] }] };
+    const labelsOnly = { ...none, weekly: [{ week_label: '1', kind: 'teaching', topics: [] }] };
+    const of = (...summaries: (OutlineSummary | null)[]) => outlineContents({
+      sections: summaries.map((_, i) => ({ section: `G${i + 1}`, classNumber: `${i}`, instructor: '', sha: `s${i}` })),
+      docs: Object.fromEntries(summaries.map((summary, i) => [`s${i}`, { pdf: '/x.pdf', summary }])),
+    });
+    expect(of(graded, noFinal, topics)).toBe('Grading, exams, weekly topics, PDF');
+    expect(of(graded)).toBe('Grading, PDF');
+    expect(of(noFinal)).toBe('Exams, PDF');
+    expect(of(labelsOnly)).toBe('PDF');
+    expect(of(null)).toBe('PDF');
   });
   it('totals the stated weights without float noise', () => {
     expect(gradingTotal([{ weight_pct: 33.3 }, { weight_pct: 33.3 }, { weight_pct: 33.4 }])).toBe(100);

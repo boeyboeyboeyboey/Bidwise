@@ -149,7 +149,7 @@ describe('buildRows', () => {
 describe('catalogueNote', () => {
   it('dates our copy and links to the course in SMU\'s catalogue, or its search page without an id', () => {
     const note = catalogueNote({ cat: '0006021' }, '2026-11-08');
-    expect(partsText(note)).toBe('As of 8 Nov 2026 · may be out of date · <SMU catalogue ↗>');
+    expect(partsText(note)).toBe('As of 8 Nov 2026 · <SMU catalogue ↗>');
     expect(note[1]).toEqual({ k: 'link', text: 'SMU catalogue ↗', href: 'https://courses.smu.edu.sg/courses/0006021/requisites-r2o6J' });
     expect(catalogueNote({ pre: 'ACCT221' }, '2026-11-08')[1]).toMatchObject({ href: 'https://courses.smu.edu.sg/courses/' });
     expect(catalogueNote(undefined, '2026-11-08')).toEqual([]);

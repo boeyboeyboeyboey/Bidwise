@@ -206,7 +206,7 @@ export function catalogueNote(entry: CourseReq | undefined, asOf: string): Part[
   if (!entry) return [];
   const href = catalogueUrl(entry.cat) ?? CATALOGUE;
   const when = formatAsOf(asOf);
-  return [text(`${when ? `As of ${when} · ` : ''}may be out of date · `, true), { k: 'link', text: 'SMU catalogue ↗', href }];
+  return [...(when ? [text(`As of ${when} · `, true)] : []), { k: 'link', text: 'SMU catalogue ↗', href }];
 }
 
 /** Plain-text form of parts, for tests and logs: codes as is, tips as [label], links as their text. */

@@ -101,6 +101,13 @@
       : null,
   );
 
+  // Behind the card's "?": where the numbers come from. A past rate below the style's aim is a warning and stays on the card instead.
+  const estimateTip = $derived([
+    'We replay this window thousands of times using bids from past terms. It is an estimate, not a guarantee: bids vary from window to window.',
+    ...(view?.past.filter((r) => !r.belowAim).map((r) => r.text) ?? []),
+    ...(note ? [`${note}.`] : []),
+  ]);
+
   // null until the saved plan has been read in the browser, so the server-rendered button does not flip.
   let inPlan = $state<boolean | null>(null);
   $effect(() => {
@@ -116,13 +123,13 @@
 
 {#snippet aim()}
   <div class="aimrow" role="group" aria-label={calibrated ? 'Bid style' : 'Chance you want'}>
-    <span class="lab aimlab" aria-hidden="true">{calibrated ? 'Bid style' : 'Chance you want:'}</span>
-    {#if calibrated && styleTip.length}<InfoTip label="About the bid styles" lines={styleTip} />{/if}
+    {#if !calibrated}<span class="lab aimlab" aria-hidden="true">Chance you want:</span>{/if}
     <div class="seg aim">
       {#each presets as p (p.key)}
         <button type="button" class:num={!calibrated} aria-pressed={styleKey === p.key} onclick={() => ctx.setStyle(p.key)}>{calibrated ? p.label : pct(p.level)}</button>
       {/each}
     </div>
+    {#if calibrated && styleTip.length}<InfoTip label="About the bid styles" lines={styleTip} />{/if}
   </div>
 {/snippet}
 
@@ -149,7 +156,10 @@
     <p class="none">No forecast for this section in this window</p>
   {:else if live && res && view}
     <div class="answer" class:stale>
-      <p class="win">{res.win}{#if ctx.currentUpcoming && res.win === ctx.currentWindow}&nbsp;· upcoming{/if}{#if stale}&nbsp;· <span class="upd">Updating…</span>{/if}</p>
+      <div class="top-line">
+        <p class="win">{res.win}{#if ctx.currentUpcoming && res.win === ctx.currentWindow}&nbsp;· upcoming{/if}{#if stale}&nbsp;· <span class="upd">Updating…</span>{/if}</p>
+        <InfoTip lines={estimateTip} />
+      </div>
       <div class="bidrow">
         <p class="headline num" aria-live="polite">
           Bid <b>{eS(view.bidCents ?? rec)}</b>
@@ -162,13 +172,11 @@
       <p class="chances num">
         <span><b>{view.chanceNow}</b> chance of a seat</span>
         {#if view.ifFills !== null}<span><b>{view.ifFills}</b> if the section fills</span>{/if}
-        {#if view.fillChance}<span class="fills">Chance it fills: <b>{view.fillChance.text}</b><span class="fbar" aria-hidden="true"><span style:width="{view.fillChance.barPct}%"></span></span></span>{/if}
+        {#if view.fillChance}<span class="fills">Chance it fills: <b>{view.fillChance.text}</b></span>{/if}
       </p>
       {#if view.floorText}<p class="disc">{view.floorText}</p>{/if}
-      {#each view.past as r (r.styles.join())}<p class="disc">{r.text}</p>{/each}
+      {#each view.past.filter((r) => r.belowAim) as r (r.styles.join())}<p class="disc">{r.text}</p>{/each}
       {#if view.unreachedText}<p class="disc">{view.unreachedText}</p>{/if}
-      <p class="disc">Estimated from past bids; not a guarantee: bids vary from window to window.</p>
-      {#if note}<p class="disc">{note}</p>{/if}
       {#if view.minBidOnly}
         <p class="sub num">Minimum bid {eS(view.minBidCents)}</p>
       {:else}
@@ -176,7 +184,7 @@
         {#if view.sameAsText}<p class="sub">{view.sameAsText}</p>{/if}
       {/if}
       {#if hasLast && latest}
-        <p class="last num">Last window ({latest.window}): lowest {bidOrNone(latest.minCents)} · median {bidOrNone(latest.medianCents)}</p>
+        <p class="last num">{latest.window}: lowest {bidOrNone(latest.minCents)} · median {bidOrNone(latest.medianCents)}</p>
       {/if}
     </div>
   {:else}
@@ -192,11 +200,13 @@
       {:else}
         <button type="button" class="btn btn-primary" onclick={() => { addToPlan(ctx.code, section.id, 1); inPlan = true; }}>Add to plan</button>
       {/if}
-      <button type="button" class="btn" disabled={!ctx.canReport || ctx.reporting} onclick={() => ctx.downloadReport()}>Download all sections (CSV)</button>
     </div>
   {/if}
   {#if !soldOut}
-    <div class="how">{#if live && res}<InfoTip showLabel />{/if}<a class="plan" href="/planner">Plan several courses ›</a></div>
+    <div class="how">
+      {#if showControls}<button type="button" class="btn" aria-label="Download CSV of all sections" disabled={!ctx.canReport || ctx.reporting} onclick={() => ctx.downloadReport()}>Download CSV</button>{/if}
+      <a class="plan" href="/planner">Plan several courses ›</a>
+    </div>
   {/if}
 
   {@render children?.()}
@@ -244,14 +254,14 @@
   .acts { display: grid; gap: var(--s2); }
   .acts .btn { min-height: 44px; }
   .acts .btn-primary, .acts .in { min-height: 48px; font-size: var(--fs-md); }
-  .acts .btn:not(.btn-primary):not(.in) { justify-self: start; min-height: 40px; font-weight: 400; font-size: var(--fs-sm); }
   .in { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); white-space: nowrap; }
   .ghost { visibility: hidden; }
+  .how .btn { min-height: 44px; font-weight: 400; }
   .how { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); }
   .plan { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: var(--fs-sm); color: var(--accent); }
   .aimrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
   .aimlab { white-space: nowrap; }
-  .aim { display: flex; flex: 1 1 320px; }
+  .aim { display: flex; flex: 1 1 240px; }
   .aim > button { flex: 1 1 0; min-height: 44px; padding: 0 var(--s2); white-space: nowrap; font-size: var(--fs-sm); }
   /* Selected chance: light tint, green edge, dark text, so "Add to plan" is the one filled button. */
   .aim > button[aria-pressed='true'] { color: var(--text); background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 600; }
@@ -267,16 +277,15 @@
   .lowc { display: inline-flex; align-items: center; gap: var(--s3); }
   .chances { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); margin: 0; font-size: var(--fs-sm); }
   .chances b { font-size: var(--fs-md); font-weight: 600; }
-  .fills { display: inline-flex; align-items: center; gap: var(--s1); color: var(--muted); }
+  .fills { color: var(--muted); }
   .fills b { color: var(--text); }
-  .fbar { flex: none; display: block; width: 48px; height: 4px; margin-left: var(--s1); border-radius: 2px; background: var(--rule-strong); overflow: hidden; }
-  .fbar > span { display: block; height: 100%; background: var(--text); }
   .headline { margin: 0; font-size: var(--fs-lg); line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
   .headline b { font-size: var(--fs-xl); font-weight: 700; }
   .over { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
   .disc { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
   .upc { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
-  .last { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .last { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+  .top-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
   .win { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
   .stale .headline b, .stale .aimrow, .stale .sub, .stale .chances { opacity: 0.5; }
   .upd { font-weight: 600; color: var(--text); }
@@ -293,6 +302,11 @@
   .sold b { font-weight: 600; }
   .skel { height: 160px; border-radius: var(--r-sm); background: linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat; }
   @media (max-width: 640px) {
-    .aim { min-width: 0; flex: 1 1 100%; }
+    .aim { min-width: 0; flex-basis: 180px; }
+  }
+  /* Keeps the window name on one line, and the three styles beside their "?", on the narrowest phones. */
+  @media (max-width: 360px) {
+    .win { font-size: var(--fs-xs); }
+    .aim > button { padding: 0 var(--s1); }
   }
 </style>

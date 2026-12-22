@@ -28,18 +28,24 @@
   /** Height cap when the popover fits neither below nor above (short screens, e.g. a phone in landscape). */
   let maxH = $state<number | null>(null);
 
-  // Keeps the popover inside the screen: shifts it sideways by however much it would overhang.
+  // Shifts the popover sideways by however much it would overhang. Worked out from the button, before the popover shows: an
+  // overhanging popover widens a phone's layout viewport, and the height check in place() would then measure the wrong screen.
+  function sideways(): number {
+    if (!root) return 0;
+    const vw = document.documentElement.clientWidth;
+    const left = root.getBoundingClientRect().left;
+    const width = Math.min(300, vw - 16); // .pop's width and max-width
+    return Math.max(8 - left, Math.min(0, vw - 8 - width - left));
+  }
+  // Keeps the popover inside the screen.
   async function place() {
-    shift = 0;
+    shift = sideways();
     up = false;
     maxH = null;
     await tick();
     const pop = root?.querySelector<HTMLElement>('.pop');
     if (!pop) return;
     const r = pop.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    if (r.right > vw - 8) shift = vw - 8 - r.right;
-    if (r.left + shift < 8) shift = 8 - r.left;
     let floor = window.innerHeight;
     for (const el of document.querySelectorAll<HTMLElement>('.tabbar, .bar')) {
       const cs = getComputedStyle(el);
@@ -58,6 +64,7 @@
     maxH = Math.floor(Math.max(above, below));
   }
   function toggle() {
+    if (!open) shift = sideways();
     open = !open;
     if (open) place();
   }
